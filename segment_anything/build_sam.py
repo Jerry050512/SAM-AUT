@@ -150,6 +150,30 @@ def _build_sam(
     sam.eval()
     if checkpoint is not None:
         with open(checkpoint, "rb") as f:
-            state_dict = torch.load(f)
-        sam.load_state_dict(state_dict)
+            state_dict = torch.load(f, map_location="cpu")
+
+        # Adapt for 4-channel input
+        if sam.image_encoder.patch_embed.proj.in_channels == 4:
+            patch_embed_weight = state_dict.get('image_encoder.patch_embed.proj.weight')
+            if patch_embed_weight is not None and patch_embed_weight.shape[1] == 3:
+                # Create a new weight tensor for 4 channels
+                new_weight = torch.zeros(
+                    patch_embed_weight.shape[0],
+                    4,
+                    patch_embed_weight.shape[2],
+                    patch_embed_weight.shape[3],
+                    dtype=patch_embed_weight.dtype,
+                    device=patch_embed_weight.device
+                )
+
+                # Copy RGB weights
+                new_weight[:, :3, :, :] = patch_embed_weight
+
+                # Initialize depth channel weights with the mean of RGB channels
+                new_weight[:, 3, :, :] = patch_embed_weight.mean(dim=1)
+
+                # Update the state dict
+                state_dict['image_encoder.patch_embed.proj.weight'] = new_weight
+
+        sam.load_state_dict(state_dict, strict=False)
     return sam

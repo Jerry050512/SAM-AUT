@@ -19,7 +19,7 @@ class ImageEncoderViT(nn.Module):
         self,
         img_size: int = 1024,
         patch_size: int = 16,
-        in_chans: int = 3,
+        in_chans: int = 4,
         embed_dim: int = 768,
         depth: int = 12,
         num_heads: int = 12,

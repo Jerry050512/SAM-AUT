@@ -1,0 +1,7 @@
+torch
+torchvision
+Pillow
+numpy
+monai
+tqdm
+opencv-python-headless
